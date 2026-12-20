@@ -433,6 +433,7 @@ export default function ListEventsCommand() {
               key={`${item.calendarId}:${item.event.id}`}
               item={item}
               showLocation={showLocation}
+              showDate={group === "Upcoming"}
               actions={itemActions(item)}
             />
           ))}

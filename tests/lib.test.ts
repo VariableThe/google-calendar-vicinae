@@ -162,6 +162,38 @@ describe("date-utils", () => {
     const base = new Date("2026-10-14T09:00:00.000Z");
     assert.equal(addMinutes(base, 30).toISOString(), "2026-10-14T09:30:00.000Z");
   });
+
+  it("formatEventTimeRange with includeDate shows the dates of all-day events", () => {
+    // Date-only values are calendar dates, so these hold in every timezone.
+    assert.equal(
+      formatEventTimeRange({ date: "2026-10-19" }, { date: "2026-10-20" }, { includeDate: true }),
+      "Oct 19 · All day",
+    );
+    // Google's end date is exclusive: this event runs Oct 12 to Oct 16.
+    assert.equal(
+      formatEventTimeRange({ date: "2026-10-12" }, { date: "2026-10-17" }, { includeDate: true }),
+      "Oct 12 – Oct 16 · All day",
+    );
+    // A timeZone option must not move a calendar date to another day.
+    for (const timeZone of ["Pacific/Kiritimati", "Pacific/Pago_Pago"]) {
+      assert.equal(
+        formatEventTimeRange({ date: "2026-10-19" }, { date: "2026-10-20" }, { includeDate: true, timeZone }),
+        "Oct 19 · All day",
+      );
+    }
+    // Without includeDate the text stays as it was.
+    assert.equal(formatEventTimeRange({ date: "2026-10-12" }, { date: "2026-10-17" }), "All day");
+  });
+
+  it("formatEventTimeRange with includeDate puts the date before a timed range", () => {
+    const start = new Date(2026, 9, 17, 9, 0, 0);
+    const range = formatEventTimeRange(
+      { dateTime: toLocalISOString(start) },
+      { dateTime: toLocalISOString(addMinutes(start, 30)) },
+      { includeDate: true },
+    );
+    assert.match(range, /^Oct 17 9:00\sAM – 9:30\sAM$/);
+  });
 });
 
 describe("event-values", () => {
