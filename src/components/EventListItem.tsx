@@ -19,9 +19,9 @@ export { compareEventsByStart, dedupeEvents, type EventListItemData };
 
 export function eventSubtitle(
   event: GoogleEvent,
-  options: { showLocation: boolean },
+  options: { showLocation: boolean; includeDate?: boolean },
 ): string {
-  const time = formatEventTimeRange(event.start, event.end);
+  const time = formatEventTimeRange(event.start, event.end, { includeDate: options.includeDate });
   if (options.showLocation && event.location && event.location.length > 0) {
     return time ? `${time} · ${event.location}` : event.location;
   }
@@ -65,17 +65,19 @@ export function eventTitleColor(item: EventListItemData): string | undefined {
 export function EventListItem({
   item,
   showLocation,
+  showDate,
   actions,
 }: {
   item: EventListItemData;
   showLocation: boolean;
+  showDate?: boolean;
   actions?: React.ReactNode;
 }) {
   return (
     <List.Item
       id={`${item.calendarId}:${item.event.id}`}
       title={item.event.summary ?? "Untitled event"}
-      subtitle={eventSubtitle(item.event, { showLocation })}
+      subtitle={eventSubtitle(item.event, { showLocation, includeDate: showDate })}
       keywords={[item.calendarName ?? ""].filter((k) => k.length > 0)}
       accessories={eventAccessories(item)}
       actions={actions}

@@ -1,4 +1,4 @@
-import { differenceInCalendarDays, startOfDay } from "date-fns";
+import { differenceInCalendarDays, startOfDay, subDays } from "date-fns";
 import type { EventDateTime } from "../api/calendar";
 
 /**
@@ -73,13 +73,36 @@ function parseEventDate(value: EventDateTime | undefined): Date | undefined {
   return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
 }
 
+/**
+ * "Oct 19 · All day", or "Oct 12 – Oct 16 · All day" for several days.
+ * Date-only values are calendar dates: they are formatted from local midnight
+ * and never with a `timeZone`, which could move them to another day.
+ */
+function formatAllDayDates(
+  start: EventDateTime | undefined,
+  end: EventDateTime | undefined,
+  locale: string,
+): string {
+  const firstDay = parseEventDate(start);
+  if (!firstDay) return "All day";
+  const dateFormat = new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" });
+  // Google's all-day end date is exclusive: the last day is the one before it.
+  const endDate = isAllDay(end) ? parseEventDate(end) : undefined;
+  const lastDay = endDate ? subDays(endDate, 1) : undefined;
+  if (!lastDay || lastDay.getTime() <= firstDay.getTime()) {
+    return `${dateFormat.format(firstDay)} · All day`;
+  }
+  return `${dateFormat.format(firstDay)} – ${dateFormat.format(lastDay)} · All day`;
+}
+
 export function formatEventTimeRange(
   start: EventDateTime | undefined,
   end: EventDateTime | undefined,
   options?: { timeZone?: string; includeDate?: boolean; locale?: string },
 ): string {
   if (isAllDay(start) || isAllDay(end)) {
-    return "All day";
+    if (!options?.includeDate) return "All day";
+    return formatAllDayDates(start, end, options.locale ?? "en-US");
   }
   const startDate = parseEventDate(start);
   if (!startDate) return "";
