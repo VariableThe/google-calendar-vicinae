@@ -383,7 +383,7 @@ export default function ListEventsCommand() {
 
   const groups = new Map<Group, EventListItemData[]>();
   for (const item of items) {
-    const group = formatEventDayGroup(item.event.start);
+    const group = formatEventDayGroup(item.event.start, undefined, item.event.end);
     if (group === "Past") continue;
     const list = groups.get(group) ?? [];
     list.push(item);

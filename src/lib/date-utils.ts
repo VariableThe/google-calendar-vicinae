@@ -117,12 +117,19 @@ export function formatEventTimeRange(
 export function formatEventDayGroup(
   eventDateTime: EventDateTime | undefined,
   now?: Date,
+  end?: EventDateTime,
 ): "Today" | "Tomorrow" | "Upcoming" | "Past" {
   const eventDate = parseEventDate(eventDateTime);
   if (!eventDate) return "Upcoming";
   const base = now ?? new Date();
   const diff = differenceInCalendarDays(startOfDay(eventDate), startOfDay(base));
-  if (diff < 0) return "Past";
+  if (diff < 0) {
+    // Started on an earlier day: a multi-day or overnight event that has not
+    // ended yet is still on today. All-day end dates are exclusive and parse
+    // to local midnight, so the same comparison works for them.
+    const endDate = parseEventDate(end);
+    return endDate && endDate.getTime() > base.getTime() ? "Today" : "Past";
+  }
   if (diff === 0) return "Today";
   if (diff === 1) return "Tomorrow";
   return "Upcoming";

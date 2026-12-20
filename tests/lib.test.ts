@@ -92,24 +92,41 @@ describe("date-utils", () => {
     assert.equal(formatEventTimeRange(undefined, undefined), "");
   });
 
-  it("formatEventDayGroup classifies today/tomorrow/future/past", () => {    const now = new Date("2026-10-14T12:00:00.000Z");
+  it("formatEventDayGroup classifies today/tomorrow/future/past", () => {
+    // All-local construction, so this holds in every timezone.
+    const now = new Date(2026, 9, 14, 12, 0, 0);
     assert.equal(
-      formatEventDayGroup({ dateTime: "2026-10-14T18:00:00.000Z" }, now),
+      formatEventDayGroup({ dateTime: toLocalISOString(new Date(2026, 9, 14, 18, 0, 0)) }, now),
       "Today",
     );
     assert.equal(
-      formatEventDayGroup({ dateTime: "2026-10-15T09:00:00.000Z" }, now),
+      formatEventDayGroup({ dateTime: toLocalISOString(new Date(2026, 9, 15, 9, 0, 0)) }, now),
       "Tomorrow",
     );
     assert.equal(
-      formatEventDayGroup({ dateTime: "2026-10-20T09:00:00.000Z" }, now),
+      formatEventDayGroup({ dateTime: toLocalISOString(new Date(2026, 9, 20, 9, 0, 0)) }, now),
       "Upcoming",
     );
     assert.equal(
-      formatEventDayGroup({ dateTime: "2026-10-10T09:00:00.000Z" }, now),
+      formatEventDayGroup({ dateTime: toLocalISOString(new Date(2026, 9, 10, 9, 0, 0)) }, now),
       "Past",
     );
     assert.equal(formatEventDayGroup({ date: "2026-10-14" }, now), "Today");
+  });
+
+  it("formatEventDayGroup keeps events that started earlier and are still running in Today", () => {
+    const now = new Date(2026, 9, 14, 10, 0, 0);
+    // All-day, Oct 12 to Oct 16: Google's end date is exclusive.
+    assert.equal(formatEventDayGroup({ date: "2026-10-12" }, now, { date: "2026-10-17" }), "Today");
+    // All-day, Oct 12 to Oct 13: over before today.
+    assert.equal(formatEventDayGroup({ date: "2026-10-12" }, now, { date: "2026-10-14" }), "Past");
+    // Overnight, yesterday 23:00 to today 11:00.
+    const start = { dateTime: toLocalISOString(new Date(2026, 9, 13, 23, 0, 0)) };
+    const end = { dateTime: toLocalISOString(new Date(2026, 9, 14, 11, 0, 0)) };
+    assert.equal(formatEventDayGroup(start, now, end), "Today");
+    assert.equal(formatEventDayGroup(start, new Date(2026, 9, 14, 12, 0, 0), end), "Past");
+    // Without an end, an earlier start stays Past.
+    assert.equal(formatEventDayGroup(start, now), "Past");
   });
 
   it("date-only values resolve to local midnight, not UTC midnight", () => {
